@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Dark theme configuration -->
+    <style name="Base.Theme.CyberEscapeMADThProject" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/cyan</item>
+        <item name="colorOnPrimary">@color/bg_dark_navy</item>
+        <item name="colorSecondary">@color/neon_blue</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="android:statusBarColor">@color/bg_dark_navy</item>
+        <item name="android:navigationBarColor">@color/bg_dark_navy</item>
+        <item name="android:windowBackground">@color/bg_dark_navy</item>
+    </style>
+</resources>

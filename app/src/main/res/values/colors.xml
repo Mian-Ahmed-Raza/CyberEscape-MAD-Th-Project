@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- CyberEscape Color Palette -->
+    <color name="bg_dark_navy">#0B1020</color>
+    <color name="bg_dark_blue">#111A2E</color>
+    <color name="card_bg">#1A243B</color>
+    <color name="card_border">#2A3859</color>
+
+    <color name="neon_blue">#2196F3</color>
+    <color name="cyan">#00D4FF</color>
+    <color name="purple">#8B5CF6</color>
+
+    <color name="success_green">#22C55E</color>
+    <color name="warning_orange">#F59E0B</color>
+    <color name="error_red">#EF4444</color>
+
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#AAB4C8</color>
+    <color name="text_muted">#64748B</color>
+</resources>
