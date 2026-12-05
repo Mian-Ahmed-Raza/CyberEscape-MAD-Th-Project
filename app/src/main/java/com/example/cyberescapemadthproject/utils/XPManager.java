@@ -4,7 +4,7 @@ import android.content.Context;
 import com.example.cyberescapemadthproject.database.DatabaseHelper;
 
 /**
- * XPManager centralizes XP addition, level progression, and badge unlocking.
+ * XPManager centralizes XP addition, level progression, and centralized badge unlocking.
  */
 public class XPManager {
 
@@ -24,7 +24,7 @@ public class XPManager {
     }
 
     /**
-     * Awards XP to user, updates user level in SQLite, and checks badge criteria.
+     * Awards XP to user, updates user level in SQLite, and triggers centralized badge check.
      */
     public static void awardXp(Context context, long userId, int xpAmount) {
         if (userId <= 0 || xpAmount <= 0) {
@@ -36,7 +36,7 @@ public class XPManager {
     }
 
     /**
-     * Centralized badge unlock evaluation.
+     * Centralized badge unlock evaluation for all badges (1 through 8).
      */
     public static void checkAndAwardBadges(Context context, long userId) {
         DatabaseHelper db = DatabaseHelper.getInstance(context);
@@ -67,6 +67,10 @@ public class XPManager {
         // Badge 6: Cyber Defender (All 5 missions completed)
         if (completedMissions >= 5) {
             db.awardBadgeToUser(userId, 6);
+        }
+        // Badge 7: Challenge Champion (Achieved 100% score in a challenge quiz)
+        if (db.hasUserAchievedPerfectQuiz(userId)) {
+            db.awardBadgeToUser(userId, 7);
         }
         // Badge 8: Knowledge Master (All 6 lessons completed)
         if (completedLessons >= 6) {

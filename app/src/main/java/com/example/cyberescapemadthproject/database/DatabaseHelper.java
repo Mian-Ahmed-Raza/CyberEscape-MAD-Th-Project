@@ -194,19 +194,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS UserDailyProgress");
-        db.execSQL("DROP TABLE IF EXISTS DailyChallenges");
-        db.execSQL("DROP TABLE IF EXISTS UserBadges");
-        db.execSQL("DROP TABLE IF EXISTS Badges");
-        db.execSQL("DROP TABLE IF EXISTS ChallengeResults");
-        db.execSQL("DROP TABLE IF EXISTS Challenges");
-        db.execSQL("DROP TABLE IF EXISTS UserMissionProgress");
-        db.execSQL("DROP TABLE IF EXISTS MissionQuestions");
-        db.execSQL("DROP TABLE IF EXISTS Missions");
-        db.execSQL("DROP TABLE IF EXISTS UserLessons");
-        db.execSQL("DROP TABLE IF EXISTS Lessons");
-        db.execSQL("DROP TABLE IF EXISTS Users");
-        onCreate(db);
+        // Safe database migration strategy: Preserve existing user data, lessons, missions, and progress.
+        // Instead of dropping tables, ensure any new/existing tables exist using CREATE TABLE IF NOT EXISTS.
+        db.execSQL("CREATE TABLE IF NOT EXISTS Users (user_id INTEGER PRIMARY KEY AUTOINCREMENT, full_name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, password_salt TEXT NOT NULL, total_xp INTEGER DEFAULT 0, current_level INTEGER DEFAULT 1, streak_count INTEGER DEFAULT 1, last_active_date TEXT, created_at TEXT);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS Lessons (lesson_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, category TEXT NOT NULL, description TEXT, content TEXT NOT NULL, xp_reward INTEGER DEFAULT 50);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS UserLessons (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, lesson_id INTEGER NOT NULL, is_completed INTEGER DEFAULT 0, completed_at TEXT, FOREIGN KEY(user_id) REFERENCES Users(user_id) ON DELETE CASCADE, FOREIGN KEY(lesson_id) REFERENCES Lessons(lesson_id) ON DELETE CASCADE, UNIQUE(user_id, lesson_id));");
+        db.execSQL("CREATE TABLE IF NOT EXISTS Missions (mission_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT, difficulty TEXT, xp_reward INTEGER DEFAULT 100, required_previous_mission INTEGER DEFAULT 0);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS MissionQuestions (question_id INTEGER PRIMARY KEY AUTOINCREMENT, mission_id INTEGER NOT NULL, question_text TEXT NOT NULL, option_a TEXT NOT NULL, option_b TEXT NOT NULL, option_c TEXT NOT NULL, option_d TEXT NOT NULL, correct_answer TEXT NOT NULL, explanation TEXT NOT NULL, hint_text TEXT, FOREIGN KEY(mission_id) REFERENCES Missions(mission_id) ON DELETE CASCADE);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS UserMissionProgress (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, mission_id INTEGER NOT NULL, score INTEGER DEFAULT 0, is_completed INTEGER DEFAULT 0, completed_at TEXT, FOREIGN KEY(user_id) REFERENCES Users(user_id) ON DELETE CASCADE, FOREIGN KEY(mission_id) REFERENCES Missions(mission_id) ON DELETE CASCADE, UNIQUE(user_id, mission_id));");
+        db.execSQL("CREATE TABLE IF NOT EXISTS Challenges (challenge_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, category TEXT NOT NULL, difficulty TEXT NOT NULL, question_text TEXT NOT NULL, option_a TEXT NOT NULL, option_b TEXT NOT NULL, option_c TEXT NOT NULL, option_d TEXT NOT NULL, correct_answer TEXT NOT NULL, explanation TEXT NOT NULL);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS ChallengeResults (result_id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, score INTEGER NOT NULL, total_questions INTEGER NOT NULL, xp_earned INTEGER NOT NULL, completed_at TEXT, FOREIGN KEY(user_id) REFERENCES Users(user_id) ON DELETE CASCADE);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS Badges (badge_id INTEGER PRIMARY KEY AUTOINCREMENT, badge_name TEXT NOT NULL, description TEXT NOT NULL, icon_name TEXT NOT NULL, xp_requirement INTEGER DEFAULT 0);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS UserBadges (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, badge_id INTEGER NOT NULL, earned_at TEXT NOT NULL, FOREIGN KEY(user_id) REFERENCES Users(user_id) ON DELETE CASCADE, FOREIGN KEY(badge_id) REFERENCES Badges(badge_id) ON DELETE CASCADE, UNIQUE(user_id, badge_id));");
+        db.execSQL("CREATE TABLE IF NOT EXISTS DailyChallenges (daily_id INTEGER PRIMARY KEY AUTOINCREMENT, challenge_date TEXT UNIQUE NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, xp_reward INTEGER DEFAULT 75, question_text TEXT NOT NULL, option_a TEXT NOT NULL, option_b TEXT NOT NULL, option_c TEXT NOT NULL, option_d TEXT NOT NULL, correct_answer TEXT NOT NULL, explanation TEXT NOT NULL);");
+        db.execSQL("CREATE TABLE IF NOT EXISTS UserDailyProgress (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, daily_id INTEGER NOT NULL, is_completed INTEGER DEFAULT 0, completed_at TEXT, FOREIGN KEY(user_id) REFERENCES Users(user_id) ON DELETE CASCADE, FOREIGN KEY(daily_id) REFERENCES DailyChallenges(daily_id) ON DELETE CASCADE, UNIQUE(user_id, daily_id));");
     }
 
     /**
@@ -604,25 +605,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean markLessonCompleted(long userId, long lessonId) {
         SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            // Check if already completed
+            Cursor cursor = db.rawQuery("SELECT id FROM UserLessons WHERE user_id = ? AND lesson_id = ?",
+                    new String[]{String.valueOf(userId), String.valueOf(lessonId)});
+            boolean exists = (cursor != null && cursor.getCount() > 0);
+            if (cursor != null) cursor.close();
 
-        // Check if already completed
-        Cursor cursor = db.rawQuery("SELECT id FROM UserLessons WHERE user_id = ? AND lesson_id = ?",
-                new String[]{String.valueOf(userId), String.valueOf(lessonId)});
-        boolean exists = (cursor != null && cursor.getCount() > 0);
-        if (cursor != null) cursor.close();
+            if (exists) {
+                return false; // Prevent duplicate XP reward
+            }
 
-        if (exists) {
-            return false; // Prevent duplicate XP reward
+            ContentValues cv = new ContentValues();
+            cv.put("user_id", userId);
+            cv.put("lesson_id", lessonId);
+            cv.put("is_completed", 1);
+            cv.put("completed_at", DateUtils.getCurrentTimestamp());
+
+            long result = db.insertWithOnConflict("UserLessons", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+                return true;
+            }
+            return false;
+        } finally {
+            db.endTransaction();
         }
-
-        ContentValues cv = new ContentValues();
-        cv.put("user_id", userId);
-        cv.put("lesson_id", lessonId);
-        cv.put("is_completed", 1);
-        cv.put("completed_at", DateUtils.getCurrentTimestamp());
-
-        long result = db.insertWithOnConflict("UserLessons", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
-        return result != -1;
     }
 
     public int getCompletedLessonsCount(long userId) {
@@ -705,25 +714,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean markMissionCompleted(long userId, long missionId, int score) {
         SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Cursor cursor = db.rawQuery("SELECT id FROM UserMissionProgress WHERE user_id = ? AND mission_id = ?",
+                    new String[]{String.valueOf(userId), String.valueOf(missionId)});
+            boolean exists = (cursor != null && cursor.getCount() > 0);
+            if (cursor != null) cursor.close();
 
-        Cursor cursor = db.rawQuery("SELECT id FROM UserMissionProgress WHERE user_id = ? AND mission_id = ?",
-                new String[]{String.valueOf(userId), String.valueOf(missionId)});
-        boolean exists = (cursor != null && cursor.getCount() > 0);
-        if (cursor != null) cursor.close();
+            if (exists) {
+                return false; // Prevent duplicate XP reward
+            }
 
-        if (exists) {
-            return false; // Prevent duplicate XP reward
+            ContentValues cv = new ContentValues();
+            cv.put("user_id", userId);
+            cv.put("mission_id", missionId);
+            cv.put("score", score);
+            cv.put("is_completed", 1);
+            cv.put("completed_at", DateUtils.getCurrentTimestamp());
+
+            long result = db.insertWithOnConflict("UserMissionProgress", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+                return true;
+            }
+            return false;
+        } finally {
+            db.endTransaction();
         }
-
-        ContentValues cv = new ContentValues();
-        cv.put("user_id", userId);
-        cv.put("mission_id", missionId);
-        cv.put("score", score);
-        cv.put("is_completed", 1);
-        cv.put("completed_at", DateUtils.getCurrentTimestamp());
-
-        long result = db.insertWithOnConflict("UserMissionProgress", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
-        return result != -1;
     }
 
     public boolean isMissionCompletedByUser(long userId, long missionId) {
@@ -870,15 +887,41 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean markDailyChallengeCompleted(long userId, long dailyId) {
         SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Cursor cursor = db.rawQuery("SELECT id FROM UserDailyProgress WHERE user_id = ? AND daily_id = ?",
+                    new String[]{String.valueOf(userId), String.valueOf(dailyId)});
+            boolean exists = (cursor != null && cursor.getCount() > 0);
+            if (cursor != null) cursor.close();
 
-        ContentValues cv = new ContentValues();
-        cv.put("user_id", userId);
-        cv.put("daily_id", dailyId);
-        cv.put("is_completed", 1);
-        cv.put("completed_at", DateUtils.getCurrentTimestamp());
+            if (exists) {
+                return false;
+            }
 
-        long result = db.insertWithOnConflict("UserDailyProgress", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
-        return result != -1;
+            ContentValues cv = new ContentValues();
+            cv.put("user_id", userId);
+            cv.put("daily_id", dailyId);
+            cv.put("is_completed", 1);
+            cv.put("completed_at", DateUtils.getCurrentTimestamp());
+
+            long result = db.insertWithOnConflict("UserDailyProgress", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+                return true;
+            }
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public boolean hasUserAchievedPerfectQuiz(long userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM ChallengeResults WHERE user_id = ? AND score = total_questions AND total_questions > 0 LIMIT 1",
+                new String[]{String.valueOf(userId)});
+        boolean perfect = (cursor != null && cursor.getCount() > 0);
+        if (cursor != null) cursor.close();
+        return perfect;
     }
 
     // ==========================================

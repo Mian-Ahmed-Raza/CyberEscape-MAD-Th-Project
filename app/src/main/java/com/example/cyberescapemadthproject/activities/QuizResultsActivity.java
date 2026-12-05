@@ -12,6 +12,7 @@ import com.example.cyberescapemadthproject.utils.XPManager;
 
 /**
  * QuizResultsActivity calculates score accuracy and awards XP for challenge quizzes.
+ * Centralized badge unlocking is handled automatically via XPManager.
  */
 public class QuizResultsActivity extends AppCompatActivity {
 
@@ -41,11 +42,9 @@ public class QuizResultsActivity extends AppCompatActivity {
 
             if (xpEarned > 0) {
                 XPManager.awardXp(this, userId, xpEarned);
-            }
-
-            // Check for Challenge Champion badge (100% score)
-            if (score == total && total > 0) {
-                dbHelper.awardBadgeToUser(userId, 7);
+            } else {
+                // If 0 XP earned, still evaluate badges (e.g. Challenge Champion for perfect score)
+                XPManager.checkAndAwardBadges(this, userId);
             }
         }
 

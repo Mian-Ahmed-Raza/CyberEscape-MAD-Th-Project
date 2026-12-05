@@ -2,7 +2,6 @@ package com.example.cyberescapemadthproject.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 import android.view.View;
 import android.widget.Button;
 import android.widget.RadioButton;
@@ -16,10 +15,9 @@ import com.example.cyberescapemadthproject.database.DatabaseHelper;
 import com.example.cyberescapemadthproject.models.Challenge;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
- * QuizGameplayActivity runs Multiple-Choice and True/False cybersecurity quizzes with countdown timer.
+ * QuizGameplayActivity runs Multiple-Choice and True/False cybersecurity quizzes (timer removed per plan).
  */
 public class QuizGameplayActivity extends AppCompatActivity {
 
@@ -27,9 +25,8 @@ public class QuizGameplayActivity extends AppCompatActivity {
     private List<Challenge> challengeList;
     private int currentQuestionIndex = 0;
     private int correctCount = 0;
-    private CountDownTimer countDownTimer;
 
-    private TextView tvQuizProgress, tvTimer, tvQuestionText;
+    private TextView tvQuizProgress, tvQuestionText;
     private RadioGroup rgQuizOptions;
     private RadioButton rbQuizA, rbQuizB, rbQuizC, rbQuizD;
     private Button btnSubmitQuizAnswer;
@@ -42,7 +39,6 @@ public class QuizGameplayActivity extends AppCompatActivity {
         dbHelper = DatabaseHelper.getInstance(this);
 
         tvQuizProgress = findViewById(R.id.tvQuizProgress);
-        tvTimer = findViewById(R.id.tvTimer);
         tvQuestionText = findViewById(R.id.tvQuestionText);
 
         rgQuizOptions = findViewById(R.id.rgQuizOptions);
@@ -92,34 +88,9 @@ public class QuizGameplayActivity extends AppCompatActivity {
         }
 
         rgQuizOptions.clearCheck();
-        startTimer();
-    }
-
-    private void startTimer() {
-        if (countDownTimer != null) {
-            countDownTimer.cancel();
-        }
-
-        countDownTimer = new CountDownTimer(30000, 1000) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                int secondsLeft = (int) (millisUntilFinished / 1000);
-                tvTimer.setText(String.format(Locale.getDefault(), "⏱️ %ds", secondsLeft));
-            }
-
-            @Override
-            public void onFinish() {
-                Toast.makeText(QuizGameplayActivity.this, "Time's up for this question!", Toast.LENGTH_SHORT).show();
-                checkAnswerAndNext();
-            }
-        }.start();
     }
 
     private void checkAnswerAndNext() {
-        if (countDownTimer != null) {
-            countDownTimer.cancel();
-        }
-
         if (currentQuestionIndex < challengeList.size()) {
             int selectedId = rgQuizOptions.getCheckedRadioButtonId();
             String selectedOption = "A";
@@ -142,14 +113,6 @@ public class QuizGameplayActivity extends AppCompatActivity {
             intent.putExtra("TOTAL", challengeList.size());
             startActivity(intent);
             finish();
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (countDownTimer != null) {
-            countDownTimer.cancel();
         }
     }
 }
