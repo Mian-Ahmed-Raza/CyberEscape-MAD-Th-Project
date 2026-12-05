@@ -16,21 +16,9 @@
             android:id="@+id/tvQuizProgress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
+            android:layout_centerInParent="true"
             android:text="Question 1 / 4"
             android:textColor="@color/cyan"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvTimer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:text="⏱️ 30s"
-            android:textColor="@color/warning_orange"
             android:textSize="16sp"
             android:textStyle="bold" />
     </RelativeLayout>

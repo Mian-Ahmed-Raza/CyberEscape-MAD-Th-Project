@@ -78,9 +78,8 @@ public class LessonDetailActivity extends AppCompatActivity {
     private void markCompleted() {
         if (currentLesson == null || userId <= 0) return;
 
-        boolean newlyCompleted = dbHelper.markLessonCompleted(userId, lessonId);
+        boolean newlyCompleted = dbHelper.markLessonCompleted(this, userId, lessonId, currentLesson.getXpReward());
         if (newlyCompleted) {
-            XPManager.awardXp(this, userId, currentLesson.getXpReward());
             Toast.makeText(this, "Lesson Completed! +" + currentLesson.getXpReward() + " XP Earned!", Toast.LENGTH_LONG).show();
 
             btnMarkCompleted.setText("Completed (Reward Claimed)");

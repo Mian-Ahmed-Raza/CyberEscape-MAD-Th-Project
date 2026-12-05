@@ -603,7 +603,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public boolean markLessonCompleted(long userId, long lessonId) {
+    public boolean markLessonCompleted(Context context, long userId, long lessonId, int xpReward) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
@@ -625,7 +625,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
             long result = db.insertWithOnConflict("UserLessons", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
             if (result != -1) {
+                // Atomically update user XP and level in Users table
+                Cursor userCursor = db.rawQuery("SELECT total_xp FROM Users WHERE user_id = ?", new String[]{String.valueOf(userId)});
+                if (userCursor != null && userCursor.moveToFirst()) {
+                    int currentXp = userCursor.getInt(0);
+                    userCursor.close();
+                    int newXp = currentXp + xpReward;
+                    int newLevel = XPManager.calculateLevel(newXp);
+
+                    ContentValues userCv = new ContentValues();
+                    userCv.put("total_xp", newXp);
+                    userCv.put("current_level", newLevel);
+                    db.update("Users", userCv, "user_id = ?", new String[]{String.valueOf(userId)});
+                } else if (userCursor != null) {
+                    userCursor.close();
+                }
+
                 db.setTransactionSuccessful();
+                XPManager.checkAndAwardBadges(context, userId);
                 return true;
             }
             return false;
@@ -712,7 +729,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public boolean markMissionCompleted(long userId, long missionId, int score) {
+    public boolean markMissionCompleted(Context context, long userId, long missionId, int score, int xpReward) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
@@ -734,7 +751,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
             long result = db.insertWithOnConflict("UserMissionProgress", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
             if (result != -1) {
+                // Atomically update user XP and level in Users table
+                Cursor userCursor = db.rawQuery("SELECT total_xp FROM Users WHERE user_id = ?", new String[]{String.valueOf(userId)});
+                if (userCursor != null && userCursor.moveToFirst()) {
+                    int currentXp = userCursor.getInt(0);
+                    userCursor.close();
+                    int newXp = currentXp + xpReward;
+                    int newLevel = XPManager.calculateLevel(newXp);
+
+                    ContentValues userCv = new ContentValues();
+                    userCv.put("total_xp", newXp);
+                    userCv.put("current_level", newLevel);
+                    db.update("Users", userCv, "user_id = ?", new String[]{String.valueOf(userId)});
+                } else if (userCursor != null) {
+                    userCursor.close();
+                }
+
                 db.setTransactionSuccessful();
+                XPManager.checkAndAwardBadges(context, userId);
                 return true;
             }
             return false;
@@ -885,7 +919,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return daily;
     }
 
-    public boolean markDailyChallengeCompleted(long userId, long dailyId) {
+    public boolean markDailyChallengeCompleted(Context context, long userId, long dailyId, int xpReward) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
@@ -906,7 +940,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
             long result = db.insertWithOnConflict("UserDailyProgress", null, cv, SQLiteDatabase.CONFLICT_IGNORE);
             if (result != -1) {
+                // Atomically update user XP and level in Users table
+                Cursor userCursor = db.rawQuery("SELECT total_xp FROM Users WHERE user_id = ?", new String[]{String.valueOf(userId)});
+                if (userCursor != null && userCursor.moveToFirst()) {
+                    int currentXp = userCursor.getInt(0);
+                    userCursor.close();
+                    int newXp = currentXp + xpReward;
+                    int newLevel = XPManager.calculateLevel(newXp);
+
+                    ContentValues userCv = new ContentValues();
+                    userCv.put("total_xp", newXp);
+                    userCv.put("current_level", newLevel);
+                    db.update("Users", userCv, "user_id = ?", new String[]{String.valueOf(userId)});
+                } else if (userCursor != null) {
+                    userCursor.close();
+                }
+
                 db.setTransactionSuccessful();
+                XPManager.checkAndAwardBadges(context, userId);
                 return true;
             }
             return false;

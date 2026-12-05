@@ -9,12 +9,11 @@ import com.example.cyberescapemadthproject.R;
 import com.example.cyberescapemadthproject.database.DatabaseHelper;
 import com.example.cyberescapemadthproject.models.Mission;
 import com.example.cyberescapemadthproject.utils.SessionManager;
-import com.example.cyberescapemadthproject.utils.XPManager;
 
 import java.util.List;
 
 /**
- * MissionResultsActivity displays score summaries and processes XP rewards for completed escape-room missions.
+ * MissionResultsActivity displays score summaries and processes atomic XP rewards for completed escape-room missions.
  */
 public class MissionResultsActivity extends AppCompatActivity {
 
@@ -50,9 +49,8 @@ public class MissionResultsActivity extends AppCompatActivity {
             }
         }
 
-        boolean newlyCompleted = dbHelper.markMissionCompleted(userId, missionId, score);
+        boolean newlyCompleted = dbHelper.markMissionCompleted(this, userId, missionId, score, xpReward);
         if (newlyCompleted) {
-            XPManager.awardXp(this, userId, xpReward);
             tvXpEarned.setText("+" + xpReward + " XP Earned!");
         } else {
             tvXpEarned.setText("Completed (Reward Claimed)");

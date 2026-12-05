@@ -100,9 +100,8 @@ public class DailyChallengeActivity extends AppCompatActivity {
         else if (selectedId == R.id.rbDailyD) selectedOption = "D";
 
         if (selectedOption.equalsIgnoreCase(daily.getCorrectAnswer())) {
-            boolean success = dbHelper.markDailyChallengeCompleted(userId, daily.getDailyId());
+            boolean success = dbHelper.markDailyChallengeCompleted(this, userId, daily.getDailyId(), daily.getXpReward());
             if (success) {
-                XPManager.awardXp(this, userId, daily.getXpReward());
                 Toast.makeText(this, "Correct! +" + daily.getXpReward() + " XP Earned!", Toast.LENGTH_LONG).show();
 
                 btnSubmitDaily.setText("Completed (Reward Claimed)");
