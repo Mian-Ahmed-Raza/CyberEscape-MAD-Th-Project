@@ -97,12 +97,6 @@ The project follows a native Android application structure, with code and resour
 
 CyberEscape was developed as a **Mobile Application Development (MAD) semester project** using native Android development.
 
-### Team
-
-- Hasnain Abbas
-- Ahmed Raza
-- Rabia Rasheed
-
 ---
 
 **Note:** CyberEscape is an educational project intended to improve cybersecurity awareness. Its scenarios are for learning and practice, not for conducting real cyberattacks.
